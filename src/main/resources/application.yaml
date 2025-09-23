@@ -2,7 +2,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/suiteteam
     username: postgres
-    password: password
+    password: passwordtest
     driver-class-name: org.postgresql.Driver
 
   jpa:
