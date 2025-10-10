@@ -1,6 +1,7 @@
 package com.personalproject.suiteteam.Service;
 
 import com.personalproject.suiteteam.Dto.TaskRequestDto;
+import com.personalproject.suiteteam.Dto.TaskStatusChangeDto;
 import com.personalproject.suiteteam.Model.Project;
 import com.personalproject.suiteteam.Model.Task;
 import com.personalproject.suiteteam.Model.Users;
@@ -51,6 +52,13 @@ public class TaskService {
         existing.setDescription(updatetedTask.getDescription());
         existing.setTaskStatus(updatetedTask.getTaskStatus());
         existing.setTaskPriority(updatetedTask.getTaskPriority());
+        return taskRepository.save(existing);
+    }
+
+    public Task statusUpdate(TaskStatusChangeDto taskStatusChangeDto){
+        Task existing =  taskRepository.findById(taskStatusChangeDto.getTask_id()).orElseThrow(
+                () -> new EntityNotFoundException("Task not Found"));
+        existing.setTaskStatus(taskStatusChangeDto.getTask_status());
         return taskRepository.save(existing);
     }
 

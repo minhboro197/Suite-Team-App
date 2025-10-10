@@ -37,7 +37,10 @@ public class SecurityConfig {
                     .requestMatchers("/welcome").permitAll()
                     .requestMatchers("/generateToken").permitAll()
                     .requestMatchers("/signup").permitAll()
-                    .anyRequest().authenticated())
+                    .requestMatchers("/ws/**").permitAll()
+                    .anyRequest().authenticated()
+            )
+            .cors(cors ->{}) // enable cors
             .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authenticationProvider(authenticationProvider())
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
