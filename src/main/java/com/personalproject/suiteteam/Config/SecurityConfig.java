@@ -1,6 +1,6 @@
 package com.personalproject.suiteteam.Config;
 
-import com.personalproject.suiteteam.Filter.JwtAuthFilter;
+import com.personalproject.suiteteam.Jwt.JwtAuthFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;

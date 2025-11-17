@@ -1,7 +1,7 @@
 package com.personalproject.suiteteam.Config;
 
-import com.personalproject.suiteteam.Model.ChatMessage;
-import com.personalproject.suiteteam.Model.MessageType;
+import com.personalproject.suiteteam.ChatMessage.ChatMessage;
+import com.personalproject.suiteteam.ChatMessage.MessageType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
