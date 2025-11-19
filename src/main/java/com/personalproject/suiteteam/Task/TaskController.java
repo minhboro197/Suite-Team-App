@@ -1,6 +1,15 @@
 package com.personalproject.suiteteam.Task;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.genai.Client;
+import com.google.genai.types.Content;
+import com.google.genai.types.GenerateContentConfig;
+import com.google.genai.types.GenerateContentResponse;
+import com.google.genai.types.Part;
+import com.personalproject.suiteteam.ChatMessage.ChatMessage;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
@@ -9,11 +18,18 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/tasks")
 @RequiredArgsConstructor
 public class TaskController {
+    @Value("${app.api-key}")
+    private String apiKey;
+
+    @Value("${app.prompt-config}")
+    private String promptConfig;
+
     private final TaskService taskService;
     private final SimpMessageSendingOperations messageTemplate;
 
@@ -61,4 +77,40 @@ public class TaskController {
         }
     }
 
+    @PostMapping("/prompt")
+    public ResponseEntity<List<TaskGenResponse>> promptTest(@RequestBody TaskGenRequestDto taskGenRequestDto){
+
+        Client client = Client.builder().apiKey(apiKey).build();
+
+
+        GenerateContentConfig config =
+                GenerateContentConfig.builder()
+                        .responseMimeType("application/json")
+                        .systemInstruction(
+                                Content.fromParts(Part.fromText(promptConfig)))
+
+                        .build();
+
+        GenerateContentResponse response =
+                client.models.generateContent(
+                        "gemini-2.0-flash",
+                        taskGenRequestDto.getPrompt(),
+                        config);
+
+        Map<String, String> emailLookUp = taskGenRequestDto.getUserMeta().stream()
+                .flatMap(map -> map.entrySet().stream())
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));;
+
+        ObjectMapper mapper = new ObjectMapper();
+        try{
+            List<TaskGenResponse> taskGenResponseList = mapper.readValue(response.text(), new TypeReference<List<TaskGenResponse>>(){});
+
+            taskGenResponseList.forEach(t -> t.setAssignedTo(emailLookUp.get(t.getAssignedTo().toLowerCase())));
+            taskGenResponseList.forEach(t -> System.out.println(t.toString()));
+            return ResponseEntity.ok(taskGenResponseList);
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+        return ResponseEntity.status(500).build();
+    }
 }

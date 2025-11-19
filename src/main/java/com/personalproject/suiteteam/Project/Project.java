@@ -19,7 +19,7 @@ public class Project {
 
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "team_id", nullable = false)
+    @JoinColumn(name = "team_id")
     @JsonIgnore // exclude in join
     private Team team;
 
