@@ -7,26 +7,35 @@ import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.handler.annotation.SendTo;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
+import org.springframework.messaging.simp.SimpMessageSendingOperations;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 
+import java.security.Principal;
 import java.time.LocalDateTime;
 
 @Controller
 @RequiredArgsConstructor
 public class ChatMessageController {
     private final KafkaTemplate<String, ChatMessage> kafkaTemplate;
+    private final SimpMessageSendingOperations messageTemplate;
 
     @MessageMapping("/chat.sendMessage") // will be sent to this
-    public void sendMessage(@Payload ChatMessage chatMessage){
+    public void sendMessage(@Payload ChatMessage chatMessage, Principal principal){
+        chatMessage.setSender(principal.getName());
         chatMessage.setSentAt(LocalDateTime.now());
         kafkaTemplate.send("message-queue", chatMessage);
     }
 
     @MessageMapping("/chat.addUser")
-    @SendTo("/topic/public")
-    public ChatMessage adduser(@Payload ChatMessage chatMessage, SimpMessageHeaderAccessor headerAccessor){
-        headerAccessor.getSessionAttributes().put("username", chatMessage.getSender());
-        return chatMessage;
+    public void adduser(@Payload ChatMessage chatMessage, SimpMessageHeaderAccessor headerAccessor, Principal principal){
+
+        var chatMessage2 = ChatMessage.builder()
+                .type(MessageType.JOIN)
+                .sender(principal.getName())
+                .build();
+        messageTemplate.convertAndSend("/topic/team/"+ chatMessage.getTeamId(), chatMessage2);
     }
 }

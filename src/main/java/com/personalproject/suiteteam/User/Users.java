@@ -1,6 +1,7 @@
 package com.personalproject.suiteteam.User;
 
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.personalproject.suiteteam.Team.TeamMember;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -35,6 +36,7 @@ public class Users {
     private String name;
 
     @Column(nullable = false)
+    @JsonIgnore
     private String password;
 
     @Column(nullable = false)

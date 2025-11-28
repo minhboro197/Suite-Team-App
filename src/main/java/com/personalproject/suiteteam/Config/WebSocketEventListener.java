@@ -11,6 +11,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.messaging.SessionConnectedEvent;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
+import java.util.Objects;
+
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -34,14 +36,18 @@ public class WebSocketEventListener {
     @EventListener
     public void handleWebSocketConnectListener(SessionConnectedEvent event){
         StompHeaderAccessor headerAccessor = StompHeaderAccessor.wrap(event.getMessage());
-        String username = headerAccessor.getSessionAttributes().get("username").toString();
-        if (username != null){
-            log.info("User connected: {}", username);
-            var chatMessage = ChatMessage.builder()
-                    .type(MessageType.JOIN)
-                    .sender(username)
-                    .build();
-            messageTemplate.convertAndSend("/topic/public", chatMessage);
+        if(headerAccessor.getSessionAttributes() != null){
+            String username = Objects.requireNonNull(headerAccessor.getSessionAttributes()).get("username").toString();
+            String teamId = Objects.requireNonNull(headerAccessor.getSessionAttributes()).get("teamId").toString();
+
+            if (username != null){
+                log.info("User connected: {}", username);
+                var chatMessage = ChatMessage.builder()
+                        .type(MessageType.JOIN)
+                        .sender(username)
+                        .build();
+                messageTemplate.convertAndSend("/topic/team/"+ teamId, chatMessage);
+            }
         }
     }
 }

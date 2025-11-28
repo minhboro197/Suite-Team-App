@@ -7,6 +7,7 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
+@Data
 public class TaskStatusChangeDto {
     private Integer project_id;
     private Integer task_id;

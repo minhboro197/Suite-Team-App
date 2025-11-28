@@ -1,6 +1,8 @@
 package com.personalproject.suiteteam.Task;
 
 import com.personalproject.suiteteam.Project.Project;
+import com.personalproject.suiteteam.Team.TeamMember;
+import com.personalproject.suiteteam.Team.TeamMemberRepository;
 import com.personalproject.suiteteam.User.Users;
 import com.personalproject.suiteteam.Project.ProjectRepository;
 import com.personalproject.suiteteam.User.UserRepository;
@@ -8,6 +10,7 @@ import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -16,27 +19,36 @@ public class TaskService {
     private final TaskRepository taskRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final TeamMemberRepository teamMemberRepository;
     // all task from project
     public List<Task> getAllTaskByProject(Integer projectId){
         return taskRepository.findByProjectId(projectId);
     }
 
     // Get all task for user
-    public List<Task> getTasksForUser(Integer userId){
-        return taskRepository.findByAssignedToId(userId);
-    }
+    //public List<Task> getTasksForUser(Integer userId){
+    //    return taskRepository.findByAssignedToId(userId);
+    //}
 
     public Task createTask(TaskRequestDto task){
         Project project = projectRepository.findById(task.getProject_id())
                 .orElseThrow(() -> new RuntimeException("Project not found"));
-        Users user = userRepository.findById(task.getAssigned_to())
+        TeamMember teamMember = teamMemberRepository.findByUserIdAndTeamId(task.getAssigned_to(), task.getTeam_id())
                 .orElseThrow(() -> new RuntimeException("No User found"));
         Task newTask = new Task();
-        newTask.setTitle("My Task");
+        newTask.setTitle(task.getTitle());
+        newTask.setDescription(task.getDescription());
         newTask.setProject(project);
-        if(user != null){
-            newTask.setAssignedTo(user);
+        if(teamMember != null){
+            newTask.setAssignedTo(teamMember);
         }
+        if (task.getStartTime() == null){
+            newTask.setStartTime(LocalDate.now()); // default date of creation
+        }
+        if(task.getEndTime() == null){
+            newTask.setEndTime(newTask.getStartTime().plusDays(7)); // default 7 days
+        }
+
         return taskRepository.save(newTask);
     }
 

@@ -38,10 +38,10 @@ public class TaskController {
         return ResponseEntity.ok(taskService.getAllTaskByProject(projectId));
     }
 
-    @GetMapping("/assignee/{userId}")
-    public ResponseEntity<List<Task>> getTasksByAssignee(@PathVariable Integer userId) {
-        return ResponseEntity.ok(taskService.getTasksForUser(userId));
-    }
+    //@GetMapping("/assignee/{userId}")
+    //public ResponseEntity<List<Task>> getTasksByAssignee(@PathVariable Integer userId) {
+    //    return ResponseEntity.ok(taskService.getTasksForUser(userId));
+    //}
 
     @PostMapping
     public ResponseEntity<Task> createTask(@RequestBody TaskRequestDto task) {

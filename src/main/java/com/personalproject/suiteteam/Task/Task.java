@@ -3,6 +3,7 @@ package com.personalproject.suiteteam.Task;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.personalproject.suiteteam.Project.Project;
+import com.personalproject.suiteteam.Team.TeamMember;
 import com.personalproject.suiteteam.User.Users;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -31,10 +32,12 @@ public class Task {
     @JoinColumn(name = "project_id", nullable = false)
     private Project project;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "assigned_to")
-    @JsonIgnore
-    private Users assignedTo;
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumns({
+            @JoinColumn(name = "team_id", referencedColumnName = "team_id"),
+            @JoinColumn(name = "user_id", referencedColumnName = "user_id")
+    })
+    private TeamMember assignedTo;
 
     private String title;
     private String description;

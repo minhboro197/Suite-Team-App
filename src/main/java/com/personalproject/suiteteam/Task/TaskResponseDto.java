@@ -1,0 +1,28 @@
+package com.personalproject.suiteteam.Task;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDate;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class TaskResponseDto {
+
+    private Integer assignedToId;
+    private String assignedToEmail;
+    private String assignedToRole;
+
+    private Integer project_id;
+
+    private String title;
+    private String description;
+    private Task.TaskStatus taskStatus;
+    private Task.TaskPriority taskPriority;
+
+    private LocalDate startTime;
+    private LocalDate endTime;
+}

@@ -3,14 +3,28 @@ package com.personalproject.suiteteam.ChatMessage;
 import com.personalproject.suiteteam.Team.Team;
 import com.personalproject.suiteteam.Team.TeamRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
+import java.time.Duration;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class ChatMessageService {
+    @Value("${app.access-key}")
+    private String accessKey;
+    @Value("${app.access-secret}")
+    private String accessSecret;
+
     private final ChatMessageRepository chatMessageRepository;
     private final TeamRepository teamRepository;
     private final RedisTemplate<String, Object> redisTemplate;
@@ -36,5 +50,41 @@ public class ChatMessageService {
             chatMessages.addAll(messages);
         }
         return chatMessages;
+    }
+
+    public String generatePresignedUploadUrl(
+            String bucketName,
+            String objectKey,
+            int expirationMinutes) {
+
+        AwsBasicCredentials awsCreds = AwsBasicCredentials.create(
+                accessKey,
+                accessSecret
+        );
+
+        // Create S3Presigner
+        try (S3Presigner presigner = S3Presigner.builder()
+                .region(Region.AP_SOUTHEAST_1)
+                .credentialsProvider(StaticCredentialsProvider.create(awsCreds))
+                .build()) {
+
+            // Create PutObjectRequest
+            PutObjectRequest putObjectRequest = PutObjectRequest.builder()
+                    .bucket(bucketName)
+                    .key(objectKey)
+                    .build();
+
+            // Create presign request
+            PutObjectPresignRequest presignRequest = PutObjectPresignRequest.builder()
+                    .signatureDuration(Duration.ofMinutes(expirationMinutes))
+                    .putObjectRequest(putObjectRequest)
+                    .build();
+
+            // Generate presigned URL
+            PresignedPutObjectRequest presignedRequest =
+                    presigner.presignPutObject(presignRequest);
+
+            return presignedRequest.url().toString();
+        }
     }
 }

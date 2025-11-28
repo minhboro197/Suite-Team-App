@@ -1,5 +1,9 @@
 package com.personalproject.suiteteam.User;
 
+import com.personalproject.suiteteam.Jwt.JwtService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
@@ -16,25 +20,11 @@ import java.util.stream.Collectors;
 
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class UserService implements UserDetailsService {
-    /*
-    private List<User> userList;
-
-    public UserService(){
-        userList = new ArrayList<>();
-        userList.add(new User(1, 25, "john@example.com", "John Doe"));
-        userList.add(new User(2, 30, "jane@example.com", "Jane Smith"));
-        userList.add(new User(3, 22, "alice@example.com", "Alice Johnson"));
-        userList.add(new User(4, 28, "bob@example.com", "Bob Brown"));
-        userList.add(new User(5, 35, "charlie@example.com", "Charlie White"));
-    }
-    */
     private final UserRepository userRepository;
+    private final JwtService jwtService;
 
-    // Constructor injection
-    public UserService(UserRepository userRepository){
-        this.userRepository = userRepository;
-    }
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
@@ -47,7 +37,6 @@ public class UserService implements UserDetailsService {
 
         // Convert UserInfo to UserDetails (UserInfoDetails)
         Users users = user.get();
-        System.out.println("anfansdosdn");
         // Convert "ROLE_USER,ROLE_ADMIN" → List<GrantedAuthority>
         List<GrantedAuthority> authorities = Arrays.stream(users.getRoles().split(","))
                 .map(String::trim)
@@ -85,5 +74,18 @@ public class UserService implements UserDetailsService {
     public void deleteUser(Integer id){
         Users users = getUserById(id);
         userRepository.delete(users);
+    }
+
+    public UserDTO getCurrentUser(String authHeader){
+
+        String token = authHeader.substring(7);
+        String email = jwtService.extractUsername(token);
+
+        Users user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        UserDTO userDTO = new UserDTO();
+        userDTO.setEmail(user.getEmail());
+        return userDTO;
     }
 }

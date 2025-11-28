@@ -2,6 +2,8 @@ package com.personalproject.suiteteam.User;
 
 import com.personalproject.suiteteam.Jwt.JwtService;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -52,14 +54,12 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/generateToken")
+    @PostMapping("/signin")
     public String authenticateAndGetToken(@RequestBody SignInRequest signInRequest){
         System.out.println(signInRequest.getEmail());
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(signInRequest.getEmail(),signInRequest.getPassword()));
-        System.out.println("adfasdfsadfs");
         if(authentication.isAuthenticated()){
-            System.out.println("Hadfadfadfjoas");
             return jwtService.generateToken(signInRequest.getEmail());
         } else{
             System.out.println("NOT FOUND");
@@ -67,9 +67,42 @@ public class UserController {
         }
     }
 
+//    @PostMapping("/signin")
+//    public ResponseEntity<?> signIn(@RequestBody SignInRequest signInRequest){
+//        Authentication authentication = authenticationManager.authenticate(
+//                new UsernamePasswordAuthenticationToken(signInRequest.getEmail(),signInRequest.getPassword()));
+//
+//        if(authentication.isAuthenticated()){
+//            ResponseCookie cookie = ResponseCookie.from("authToken", jwtService.generateToken(signInRequest.getEmail()))
+//                    .httpOnly(true)
+//                    .secure(false) // Should be true in production (over HTTPS)
+//                    .sameSite("None")
+//                    .path("/")
+//                    .maxAge(60 * 60 * 24) // 1 day
+//                    .build();
+//
+//            return ResponseEntity.ok()
+//                    .header(org.springframework.http.HttpHeaders.SET_COOKIE, cookie.toString())
+//                    .body("Login successfully");
+//        } else{
+//            return ResponseEntity.status(401).body("Invalid Credentials");
+//        }
+//    }
+
     @PostMapping("/signup")
     public ResponseEntity<Users> signup (@RequestBody Users user){
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         return ResponseEntity.ok(userService.createUser(user));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<UserDTO> getCurrentUser(@RequestHeader("Authorization") String authHeader) {
+
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        UserDTO userDTO = userService.getCurrentUser(authHeader);
+
+        return ResponseEntity.ok(userDTO);
     }
 }

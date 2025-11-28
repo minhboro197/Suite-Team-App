@@ -19,4 +19,9 @@ public class ChatMessageRestController {
     public ResponseEntity<List<ChatMessage>> getAllMessagesForTeam(@RequestParam Integer teamId){
         return ResponseEntity.ok(chatMessageService.getAllMessagesForTeam(teamId));
     }
+
+    @GetMapping("/presignedUpload")
+    public ResponseEntity<String> getPresignedUploadUrl(){
+        return ResponseEntity.ok(chatMessageService.generatePresignedUploadUrl("suiteteam", "chat/file.png",30));
+    }
 }
