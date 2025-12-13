@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -16,22 +17,21 @@ public class ProjectController {
     public ResponseEntity<Project> createProject(
             @RequestParam String name,
             @RequestParam String description,
-            @RequestParam Integer teamId,
-            @RequestParam Integer userId
+            Principal principal
             ){
-        return ResponseEntity.ok(projectService.createProject(name,description,teamId,userId));
+        return ResponseEntity.ok(projectService.createProject(name,description,principal.getName()));
     }
 
     // Get projects by user
-    @GetMapping("/user/{userId}")
-    public ResponseEntity<List<Project>> getProjectsByUser(@PathVariable Integer userId) {
-        return ResponseEntity.ok(projectService.getProjectsByUser(userId));
+    @GetMapping("/user")
+    public ResponseEntity<List<Project>> getProjectsByUser(Principal principal) {
+        return ResponseEntity.ok(projectService.getProjectsByUser(principal.getName()));
     }
 
     // Get projects by member user
-    @GetMapping("/userMember/{userId}")
-    public ResponseEntity<List<Project>> getProjectsByMemberUser(@PathVariable Integer userId){
-        return ResponseEntity.ok(projectService.getProjectsByMemberUser(userId));
+    @GetMapping("/userMember")
+    public ResponseEntity<List<Project>> getProjectsByMemberUser(Principal principal){
+        return ResponseEntity.ok(projectService.getProjectsByMemberUser(principal.getName()));
     }
 
     // Update project

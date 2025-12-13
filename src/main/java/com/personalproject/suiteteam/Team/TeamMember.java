@@ -1,5 +1,6 @@
 package com.personalproject.suiteteam.Team;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.personalproject.suiteteam.User.Users;
 import jakarta.persistence.*;
@@ -24,7 +25,7 @@ public class TeamMember {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @MapsId("teamId")
-    @JsonIgnore  // don't join in return
+    @JsonIgnore
     private Team team;
 
     @ManyToOne(fetch = FetchType.LAZY)

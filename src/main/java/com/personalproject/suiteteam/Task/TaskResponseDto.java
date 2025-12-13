@@ -11,12 +11,16 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TaskResponseDto {
+    private Integer taskId;
+    private Integer project_id;
+    private String projectName;
+
+    private Integer teamId;
+    private String teamName;
 
     private Integer assignedToId;
     private String assignedToEmail;
     private String assignedToRole;
-
-    private Integer project_id;
 
     private String title;
     private String description;

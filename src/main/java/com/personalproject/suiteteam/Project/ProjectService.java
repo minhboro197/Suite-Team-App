@@ -1,6 +1,7 @@
 package com.personalproject.suiteteam.Project;
 
 import com.personalproject.suiteteam.Team.Team;
+import com.personalproject.suiteteam.Team.TeamMemberRepository;
 import com.personalproject.suiteteam.User.Users;
 import com.personalproject.suiteteam.Team.TeamRepository;
 import com.personalproject.suiteteam.User.UserRepository;
@@ -14,19 +15,17 @@ import java.util.List;
 public class ProjectService {
     private final ProjectRepository projectRepository;
     private final TeamRepository teamRepository;
+    private final TeamMemberRepository teamMemberRepository;
     private final UserRepository userRepository;
 
     // Create project
-    public Project createProject(String name, String description,Integer teamId, Integer userId){
-        Team team = teamRepository.findById(teamId)
-                .orElseThrow(() -> new RuntimeException("Team not found"));
-        Users user = userRepository.findById(userId)
+    public Project createProject(String name, String description, String email){
+        Users user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         Project project = new Project();
         project.setName(name);
         project.setDescription(description);
-        project.setTeam(team);
         project.setCreatedBy(user);
 
         return projectRepository.save(project);
@@ -53,18 +52,23 @@ public class ProjectService {
     }
 
     // Get all projects for a team
-    public List<Project> getProjectsByTeam(Integer teamId) {
-        return projectRepository.findByTeamId(teamId);
-    }
+//    public List<Project> getProjectsByTeam(Integer teamId) {
+//        return projectRepository.findByTeamId(teamId);
+//    }
 
     // Get all projects by created user
-    public List<Project> getProjectsByUser(Integer userId) {
-        return projectRepository.findByCreatedById(userId);
+    public List<Project> getProjectsByUser(String email) {
+        Users user = userRepository.findByEmail(email).orElseThrow(()-> new RuntimeException("No User found"));
+        return projectRepository.findByCreatedById(user.getId());
     }
 
     // Get all projects by member user
-    public List<Project> getProjectsByMemberUser(Integer userId){
-        return projectRepository.findProjectsForUser(userId);
+    public List<Project> getProjectsByMemberUser(String email){
+        System.out.println(email);
+        Users user = userRepository.findByEmail(email).orElseThrow(()-> new RuntimeException("User Not Found"));
+        //teamMemberRepository.findByUserId(user.getId());
+        return projectRepository.findProjectsForUser(user.getId());
+        //return null;
     }
 
 }

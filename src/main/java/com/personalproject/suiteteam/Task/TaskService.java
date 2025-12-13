@@ -1,10 +1,11 @@
 package com.personalproject.suiteteam.Task;
 
 import com.personalproject.suiteteam.Project.Project;
+import com.personalproject.suiteteam.Team.Team;
 import com.personalproject.suiteteam.Team.TeamMember;
 import com.personalproject.suiteteam.Team.TeamMemberRepository;
-import com.personalproject.suiteteam.User.Users;
 import com.personalproject.suiteteam.Project.ProjectRepository;
+import com.personalproject.suiteteam.Team.TeamRepository;
 import com.personalproject.suiteteam.User.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -20,9 +21,12 @@ public class TaskService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private final TeamMemberRepository teamMemberRepository;
+    private final TeamRepository teamRepository;
+    private final TaskMapper taskMapper;
     // all task from project
-    public List<Task> getAllTaskByProject(Integer projectId){
-        return taskRepository.findByProjectId(projectId);
+    public List<TaskResponseDto> getAllTaskByProject(Integer projectId){
+
+        return taskMapper.taskToTaskResponseDto(taskRepository.findByProjectId(projectId));
     }
 
     // Get all task for user
@@ -33,6 +37,8 @@ public class TaskService {
     public Task createTask(TaskRequestDto task){
         Project project = projectRepository.findById(task.getProject_id())
                 .orElseThrow(() -> new RuntimeException("Project not found"));
+        //Team team = teamRepository.findById(task.getTeam_id())
+          //      .orElseThrow(() -> new RuntimeException("Team not found"));
         TeamMember teamMember = teamMemberRepository.findByUserIdAndTeamId(task.getAssigned_to(), task.getTeam_id())
                 .orElseThrow(() -> new RuntimeException("No User found"));
         Task newTask = new Task();

@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -12,8 +13,8 @@ import java.util.List;
 public class TeamController {
     private final TeamService teamService;
     @PostMapping
-    public ResponseEntity<Team> createTeam(@RequestParam String name){
-        return ResponseEntity.ok(teamService.createTeam(name));
+    public ResponseEntity<Team> createTeam(@RequestBody TeamCreateDto teamCreateDto, Principal principal){
+        return ResponseEntity.ok(teamService.createTeam(teamCreateDto.getProjectId(), teamCreateDto.getName(), principal.getName()));
     }
 
     @PostMapping("/{teamId}/members")
@@ -26,7 +27,12 @@ public class TeamController {
     }
 
     @GetMapping("/{teamId}/members")
-    public ResponseEntity<List<TeamMember>> getTeamMember(@PathVariable Integer teamId){
+    public ResponseEntity<List<TeamMemberDto>> getTeamMember(@PathVariable Integer teamId){
         return ResponseEntity.ok(teamService.getMember(teamId));
+    }
+
+    @GetMapping("allTeam/project/{projectId}")
+    public ResponseEntity<List<TeamListDto>> getAllTeamId(@PathVariable Integer projectId, Principal principal){
+        return ResponseEntity.ok(teamService.getAllTeam(projectId,principal.getName()));
     }
 }

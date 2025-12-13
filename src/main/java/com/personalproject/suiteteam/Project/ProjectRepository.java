@@ -9,9 +9,13 @@ import java.util.List;
 
 @Repository
 public interface ProjectRepository extends JpaRepository<Project, Integer> {
-    List<Project> findByTeamId(Integer teamId);
+    //List<Project> findByTeamId(Integer teamId);
     List<Project> findByCreatedById(Integer userId);
-    @Query("SELECT p FROM Project p JOIN p.team t JOIN t.users m WHERE m.user.id = :userId")
+
+    @Query("SELECT DISTINCT p FROM Project p " +
+            "JOIN p.teams t " +
+            "JOIN t.users m " +
+            "WHERE m.id.userId = :userId")
     List<Project> findProjectsForUser(@Param("userId") Integer userId);
 
 

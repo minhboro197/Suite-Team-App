@@ -34,7 +34,7 @@ public class TaskController {
     private final SimpMessageSendingOperations messageTemplate;
 
     @GetMapping("/project/{projectId}")
-    public ResponseEntity<List<Task>> getTasksByProject(@PathVariable Integer projectId) {
+    public ResponseEntity<List<TaskResponseDto>> getTasksByProject(@PathVariable Integer projectId) {
         return ResponseEntity.ok(taskService.getAllTaskByProject(projectId));
     }
 

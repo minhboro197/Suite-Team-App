@@ -1,6 +1,7 @@
 package com.personalproject.suiteteam.User;
 
 import com.personalproject.suiteteam.Jwt.JwtService;
+import com.personalproject.suiteteam.Team.TeamMember;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
@@ -11,6 +12,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 
 @RestController
