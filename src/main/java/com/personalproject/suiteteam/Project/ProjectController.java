@@ -1,6 +1,8 @@
 package com.personalproject.suiteteam.Project;
 
+import com.personalproject.suiteteam.Project.dto.ProjectDto;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -49,6 +51,21 @@ public class ProjectController {
     public ResponseEntity<Void> deleteProject(@PathVariable Integer projectId) {
         projectService.deleteProject(projectId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/bulk-import")
+    public ResponseEntity<?> importProject(@RequestBody ProjectDto request) {
+        try {
+            System.out.println(request.toString());
+            Project createdProject = projectService.bulkImportProject(request);
+            return ResponseEntity.status(HttpStatus.CREATED).body(createdProject);
+        } catch (IllegalArgumentException e) {
+            // Catches our specific user/email not found errors
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        } catch (Exception e) {
+            // General catch-all for other unexpected errors
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("An error occurred during import.");
+        }
     }
 
 

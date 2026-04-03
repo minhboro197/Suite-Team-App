@@ -25,7 +25,7 @@ public class TaskMapper {
                     Team team = teamService.getTeamById(teamId);
 
                     TaskResponseDto taskResponseDto = new TaskResponseDto();
-                    taskResponseDto.setTaskId(task.getId());
+                    taskResponseDto.setId(task.getId());
                     taskResponseDto.setProject_id(task.getProject().getId());
                     taskResponseDto.setProjectName(task.getProject().getName());
                     taskResponseDto.setTeamId(teamId);

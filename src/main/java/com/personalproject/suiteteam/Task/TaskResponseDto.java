@@ -11,7 +11,7 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TaskResponseDto {
-    private Integer taskId;
+    private Integer id;
     private Integer project_id;
     private String projectName;
 

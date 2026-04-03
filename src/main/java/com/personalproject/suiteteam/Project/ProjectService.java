@@ -1,12 +1,17 @@
 package com.personalproject.suiteteam.Project;
 
+import com.personalproject.suiteteam.Project.dto.ProjectDto;
+import com.personalproject.suiteteam.Project.dto.TeamDto;
+import com.personalproject.suiteteam.Project.dto.TeamMemberImportDto;
 import com.personalproject.suiteteam.Team.Team;
+import com.personalproject.suiteteam.Team.TeamMember;
 import com.personalproject.suiteteam.Team.TeamMemberRepository;
 import com.personalproject.suiteteam.User.Users;
 import com.personalproject.suiteteam.Team.TeamRepository;
 import com.personalproject.suiteteam.User.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -69,6 +74,46 @@ public class ProjectService {
         //teamMemberRepository.findByUserId(user.getId());
         return projectRepository.findProjectsForUser(user.getId());
         //return null;
+    }
+
+    @Transactional
+    public Project bulkImportProject(ProjectDto request){
+        Users creator = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new IllegalArgumentException("Creator user not found with email: " + request.getEmail()));
+
+        Project project = new Project();
+        project.setName(request.getName());
+        project.setDescription(request.getDescription());
+        project.setCreatedBy(creator);
+
+        Project savedProject = projectRepository.save(project);
+        if (request.getTeams() != null) {
+            for (TeamDto teamReq : request.getTeams()) {
+                Team team = new Team();
+                team.setName(teamReq.getName());
+                team.setProject(savedProject); // Link to the saved project
+
+                // Save to generate the Team ID
+                Team savedTeam = teamRepository.save(team);
+
+                // 4. Process Team Members if they exist
+                if (teamReq.getMembers() != null) {
+                    for (TeamMemberImportDto memberReq : teamReq.getMembers()) {
+                        // Lookup the user by email
+                        System.out.println(memberReq.getEmail());
+                        Users memberUser = userRepository.findByEmail(memberReq.getEmail())
+                                .orElseThrow(() -> new IllegalArgumentException("User not found with email: " + memberReq.getEmail()));
+
+                        // Use the constructor you already defined in TeamMember
+                        TeamMember teamMember = new TeamMember(savedTeam, memberUser, memberReq.getRole());
+
+                        // Save the TeamMember (Composite key handles mapping)
+                        teamMemberRepository.save(teamMember);
+                    }
+                }
+            }
+        }
+        return savedProject;
     }
 
 }

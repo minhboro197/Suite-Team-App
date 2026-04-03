@@ -22,4 +22,14 @@ public class ChatMessageRestController {
     public ResponseEntity<String> getPresignedUploadUrl(@RequestBody PresignedUploadRequestDto presignedUploadRequestDto){
         return ResponseEntity.ok(chatMessageService.generatePresignedUploadUrl("suiteteam", presignedUploadRequestDto.getFileName(), 30));
     }
+    @PostMapping("/getpresignedobject")
+    public ResponseEntity<String> getPresignedObject(@RequestBody GetPresignedObject getPresignedObject){
+        return ResponseEntity.ok(chatMessageService.presignedGetObject("suiteteam", getPresignedObject.getFileName(),30));
+
+    }
+
+    @PostMapping("/getallfrombucket")
+    public ResponseEntity<List<FileDetails>> getAllFromBucket(@RequestBody FileRequestDto fileRequestDto){
+        return ResponseEntity.ok(chatMessageService.getPresignedUrlToListObject(fileRequestDto));
+    }
 }
