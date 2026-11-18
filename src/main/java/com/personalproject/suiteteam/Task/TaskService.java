@@ -7,9 +7,11 @@ import com.personalproject.suiteteam.Team.TeamMemberRepository;
 import com.personalproject.suiteteam.Project.ProjectRepository;
 import com.personalproject.suiteteam.Team.TeamRepository;
 import com.personalproject.suiteteam.User.UserRepository;
+import com.personalproject.suiteteam.User.Users;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -29,6 +31,12 @@ public class TaskService {
         return taskMapper.taskToTaskResponseDto(taskRepository.findByProjectId(projectId));
     }
 
+    // all task from team of project
+
+    public List<TaskResponseDto> getAllTaskByProjectAndTeamId(Integer projectId, Integer teamId){
+        return taskMapper.taskToTaskResponseDto(taskRepository.findByProjectIdAndTeamId(projectId,teamId));
+    }
+
     // Get all task for user
     //public List<Task> getTasksForUser(Integer userId){
     //    return taskRepository.findByAssignedToId(userId);
@@ -39,32 +47,53 @@ public class TaskService {
                 .orElseThrow(() -> new RuntimeException("Project not found"));
         //Team team = teamRepository.findById(task.getTeam_id())
           //      .orElseThrow(() -> new RuntimeException("Team not found"));
-        TeamMember teamMember = teamMemberRepository.findByUserIdAndTeamId(task.getAssigned_to(), task.getTeam_id())
+        System.out.println(task.getAssigned_to());
+        Users member = userRepository.findByEmail(task.getAssigned_to()).orElseThrow(() -> new EntityNotFoundException("No User Found"));
+        TeamMember teamMember = teamMemberRepository.findByUserIdAndTeamId(member.getId(), task.getTeam_id())
                 .orElseThrow(() -> new RuntimeException("No User found"));
+
         Task newTask = new Task();
         newTask.setTitle(task.getTitle());
         newTask.setDescription(task.getDescription());
         newTask.setProject(project);
+        newTask.setTaskStatus(task.getTaskStatus());
+        newTask.setTaskPriority(task.getTaskPriority());
+
         if(teamMember != null){
             newTask.setAssignedTo(teamMember);
         }
         if (task.getStartTime() == null){
             newTask.setStartTime(LocalDate.now()); // default date of creation
+        }else{
+            newTask.setStartTime(task.getStartTime());
         }
         if(task.getEndTime() == null){
             newTask.setEndTime(newTask.getStartTime().plusDays(7)); // default 7 days
+        }else{
+            newTask.setEndTime(task.getEndTime());
         }
 
         return taskRepository.save(newTask);
     }
 
-    public Task updateTask( Integer taskId,TaskRequestDto updatetedTask){
-        Task existing =  taskRepository.findById(taskId).orElseThrow(
+    public Task updateTask(TaskRequestDto updatedTask){
+        Task existing =  taskRepository.findById(updatedTask.getTaskId()).orElseThrow(
                 () -> new EntityNotFoundException("Task not Found"));
-        existing.setTitle(updatetedTask.getTitle());
-        existing.setDescription(updatetedTask.getDescription());
-        existing.setTaskStatus(updatetedTask.getTaskStatus());
-        existing.setTaskPriority(updatetedTask.getTaskPriority());
+
+        Users member = userRepository.findByEmail(updatedTask.getAssigned_to()).orElseThrow(() -> new EntityNotFoundException("No User Found"));
+        TeamMember teamMember = teamMemberRepository.findByUserIdAndTeamId(member.getId(), existing.getAssignedTo().getTeam().getId())
+                .orElseThrow(() -> new RuntimeException("No User found"));
+
+        if(teamMember != null){
+            existing.setAssignedTo(teamMember);
+        }
+
+        existing.setTitle(updatedTask.getTitle());
+        existing.setDescription(updatedTask.getDescription());
+        existing.setTaskStatus(updatedTask.getTaskStatus());
+        existing.setTaskPriority(updatedTask.getTaskPriority());
+        existing.setStartTime(updatedTask.getStartTime());
+        existing.setEndTime(updatedTask.getEndTime());
         return taskRepository.save(existing);
     }
 
@@ -80,5 +109,14 @@ public class TaskService {
             throw new EntityNotFoundException("Task not found");
         }
         taskRepository.deleteById(taskId);
+    }
+
+    @Transactional
+    public boolean deleteAllTaskForTeam(Integer projectId,Integer teamId){
+        int rows = taskRepository.deleteAllByProjectIdAndTeamId(projectId,teamId);
+        if (rows > 0){
+            return true;
+        }
+        return false;
     }
 }

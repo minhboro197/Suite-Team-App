@@ -46,6 +46,23 @@ public class ProjectController {
         return ResponseEntity.ok(projectService.updateProject(projectId, name, description));
     }
 
+    // Bulk update project
+    @PutMapping("/bulk-update")
+    public ResponseEntity<?> updateProject(@RequestBody ProjectDto request){
+        try {
+            //System.out.println(request.toString());
+            projectService.bulkUpdateProject(request);
+            return ResponseEntity.ok().build();
+        } catch (IllegalArgumentException e) {
+            // Catches our specific user/email not found errors
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        } catch (Exception e) {
+            // General catch-all for other unexpected errors
+            System.out.println(e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("An error occurred during import.");
+        }
+    }
+
     // Delete project
     @DeleteMapping("/{projectId}")
     public ResponseEntity<Void> deleteProject(@PathVariable Integer projectId) {
@@ -56,7 +73,7 @@ public class ProjectController {
     @PostMapping("/bulk-import")
     public ResponseEntity<?> importProject(@RequestBody ProjectDto request) {
         try {
-            System.out.println(request.toString());
+            //System.out.println(request.toString());
             Project createdProject = projectService.bulkImportProject(request);
             return ResponseEntity.status(HttpStatus.CREATED).body(createdProject);
         } catch (IllegalArgumentException e) {
@@ -68,5 +85,15 @@ public class ProjectController {
         }
     }
 
+    @PostMapping("/project-theme")
+    public ResponseEntity<?> updateTheme(@RequestParam Integer projectId,
+                                         @RequestParam String theme){
+        try{
+            Project updated = projectService.updateTheme(projectId,theme);
+            return ResponseEntity.status(HttpStatus.OK).body(updated);
+        }catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("An error occurred during edit.");
+        }
+    }
 
 }

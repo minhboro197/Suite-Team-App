@@ -37,44 +37,26 @@ public class TaskController {
     public ResponseEntity<List<TaskResponseDto>> getTasksByProject(@PathVariable Integer projectId) {
         return ResponseEntity.ok(taskService.getAllTaskByProject(projectId));
     }
+    @GetMapping("project/{projectId}/team/{teamId}")
+    public ResponseEntity<List<TaskResponseDto>> getTasksByProjectAndTeam(@PathVariable Integer projectId, @PathVariable Integer teamId){
+        return ResponseEntity.ok(taskService.getAllTaskByProjectAndTeamId(projectId, teamId));
+    }
 
-    //@GetMapping("/assignee/{userId}")
-    //public ResponseEntity<List<Task>> getTasksByAssignee(@PathVariable Integer userId) {
-    //    return ResponseEntity.ok(taskService.getTasksForUser(userId));
-    //}
 
     @PostMapping
     public ResponseEntity<Task> createTask(@RequestBody TaskRequestDto task) {
         return ResponseEntity.ok(taskService.createTask(task));
     }
 
-    @PutMapping("/{taskId}")
-    public ResponseEntity<Task> updateTask(@PathVariable Integer taskId, @RequestBody TaskRequestDto task) {
-        return ResponseEntity.ok(taskService.updateTask(taskId, task));
+    @PutMapping
+    public ResponseEntity<Task> updateTask(@RequestBody TaskRequestDto task) {
+        return ResponseEntity.ok(taskService.updateTask(task));
     }
 
     @DeleteMapping("/{taskId}")
     public ResponseEntity<Void> deleteTask(@PathVariable Integer taskId) {
         taskService.deleteTask(taskId);
-        return ResponseEntity.noContent().build();
-    }
-
-    @MessageMapping("/task.changeStatus")
-    public void changeTaskStatus(@Payload TaskStatusChangeDto dto) {
-        String destination = "/topic/" + dto.getProject_id() + "/task";
-        try {
-            taskService.statusUpdate(dto);
-            messageTemplate.convertAndSend(destination,
-                    Map.of("taskId", dto.getTask_id(),
-                            "status", dto.getTask_status(),
-                            "message", "Task updated successfully"));
-        } catch (Exception e) {
-            System.err.println("Error updating task status: " + e.getMessage());
-            messageTemplate.convertAndSend(destination,
-                    Map.of("taskId", dto.getTask_id(),
-                            "status", "failed",
-                            "message", e.getMessage()));
-        }
+         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/prompt")

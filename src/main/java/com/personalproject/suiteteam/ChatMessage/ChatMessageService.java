@@ -165,7 +165,7 @@ public class ChatMessageService {
                     .flatMap(response -> response.contents().stream())
                     .forEach(s3Object -> {
                         FileDetails fileDetails = new FileDetails();
-                        fileDetails.setName(s3Object.key());
+                        fileDetails.setName(s3Object.key().substring(s3Object.key().lastIndexOf('/') + 1));
 
                         fileDetails.setSize(formatFileSize(s3Object.size()));
                         fileDetails.setDate(s3Object.lastModified());

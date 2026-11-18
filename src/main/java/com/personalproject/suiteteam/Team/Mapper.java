@@ -6,19 +6,22 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 public class Mapper {
     private final TeamRepository teamRepository;
     private final UserService userService;
-    public List<TeamListDto> mapToTeamListDto(List<TeamMember> teamMembers) {
+    public List<TeamListDto> mapToTeamListDto(List<TeamMember> teamMembers, Integer projectId) {
         return teamMembers.stream()
                 .map(teamMember -> {
                     Integer teamId = teamMember.getId().getTeamId();
-                    Team team = teamRepository.findById(teamId).orElseThrow(() -> new RuntimeException("Team not found: " + teamId));
-                    return new TeamListDto(team.getId(), team.getName());
-                }).toList();
+                    return teamRepository.findTeamByItsIdAndProjectId(teamId, projectId);
+                })
+                .flatMap(Optional::stream)
+                .map(team -> new TeamListDto(team.getId(), team.getName(), team.getTheme()))
+                .toList();
     }
 
     public List<TeamMemberDto> mapToTeamMemberDto(List<TeamMember> teamMemberList){

@@ -4,6 +4,7 @@ import lombok.Data;
 
 @Data
 public class TeamMemberImportDto {
+    private Integer id;
     private String email;
     private String role;
 }

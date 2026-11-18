@@ -6,6 +6,7 @@ import java.util.List;
 
 @Data
 public class TeamDto {
+    private Integer id;
     private String name;
     private List<TeamMemberImportDto> members;
 }

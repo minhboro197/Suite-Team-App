@@ -1,6 +1,8 @@
 package com.personalproject.suiteteam.Team;
 
+import com.personalproject.suiteteam.Project.Project;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,8 +33,19 @@ public class TeamController {
         return ResponseEntity.ok(teamService.getMember(teamId));
     }
 
-    @GetMapping("allTeam/project/{projectId}")
+    @GetMapping("/allTeam/project/{projectId}")
     public ResponseEntity<List<TeamListDto>> getAllTeamId(@PathVariable Integer projectId, Principal principal){
         return ResponseEntity.ok(teamService.getAllTeam(projectId,principal.getName()));
+    }
+
+    @PostMapping("/theme")
+    public ResponseEntity<?> updateTheme(@RequestParam Integer teamId,
+                                         @RequestParam String theme){
+        try{
+            Team updated = teamService.updateTheme(teamId,theme);
+            return ResponseEntity.status(HttpStatus.OK).body(updated);
+        }catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("An error occurred during editing.");
+        }
     }
 }

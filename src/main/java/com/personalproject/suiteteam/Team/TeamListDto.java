@@ -10,4 +10,5 @@ import lombok.NoArgsConstructor;
 public class TeamListDto {
     private Integer teamId;
     private String teamName;
+    private String theme;
 }

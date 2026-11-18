@@ -3,6 +3,9 @@ package com.personalproject.suiteteam.Project;
 import com.personalproject.suiteteam.Project.dto.ProjectDto;
 import com.personalproject.suiteteam.Project.dto.TeamDto;
 import com.personalproject.suiteteam.Project.dto.TeamMemberImportDto;
+import com.personalproject.suiteteam.Task.Task;
+import com.personalproject.suiteteam.Task.TaskRepository;
+import com.personalproject.suiteteam.Task.TaskService;
 import com.personalproject.suiteteam.Team.Team;
 import com.personalproject.suiteteam.Team.TeamMember;
 import com.personalproject.suiteteam.Team.TeamMemberRepository;
@@ -13,7 +16,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -22,7 +27,7 @@ public class ProjectService {
     private final TeamRepository teamRepository;
     private final TeamMemberRepository teamMemberRepository;
     private final UserRepository userRepository;
-
+    private final TaskService taskService;
     // Create project
     public Project createProject(String name, String description, String email){
         Users user = userRepository.findByEmail(email)
@@ -116,4 +121,111 @@ public class ProjectService {
         return savedProject;
     }
 
+    @Transactional
+    public void bulkUpdateProject(ProjectDto payload) {
+        Project project = projectRepository.findById(payload.getId())
+                .orElseThrow(() -> new RuntimeException("Project not found"));
+
+        project.setTheme(String.valueOf(payload.getTheme()));
+        project.setName(payload.getName());
+        project.setDescription(payload.getDescription());
+
+        // 3. Sync Teams
+        syncTeams(project, payload.getTeams());
+
+        // 4. Save (Hibernate will automatically execute INSERTs, UPDATEs, and DELETEs)
+        projectRepository.save(project);
+    }
+
+    private void syncTeams(Project project, List<TeamDto> incomingTeams) {
+        // Remove teams that are missing from the payload
+        List<Integer> incomingTeamIds = incomingTeams.stream()
+                .map(TeamDto::getId)
+                .filter(Objects::nonNull)
+                .toList();
+
+
+        // Identify exactly which teams are being removed
+        List<Team> teamsToRemove = project.getTeams().stream()
+                .filter(existingTeam -> !incomingTeamIds.contains(existingTeam.getId()))
+                .toList();
+
+        // Unassign tasks BEFORE removing the team
+        for (Team team : teamsToRemove) {
+            taskService.deleteAllTaskForTeam(project.getId(), team.getId());
+
+            // 4. Now safely remove the team from the project
+            team.setProject(null);
+            project.getTeams().remove(team);
+        }
+
+        // Add new teams (that are in the payload but not in the project)
+        for (TeamDto incomingTeam : incomingTeams) {
+            if (incomingTeam.getId() == null) {
+                System.out.println("add new team");
+                Team newTeam = new Team();
+                newTeam.setName(incomingTeam.getName());
+                System.out.println(incomingTeam.getMembers());
+                syncMembers(newTeam, incomingTeam.getMembers());
+                newTeam.setProject(project);
+                project.getTeams().add(newTeam);
+
+            }else{
+                Team existingTeam = teamRepository.findById(incomingTeam.getId()).orElseThrow(
+                        () -> new IllegalArgumentException("Team not found with id: " + incomingTeam.getId())
+                );
+                existingTeam.setName(incomingTeam.getName());
+                syncMembers(existingTeam,incomingTeam.getMembers());
+                teamRepository.save(existingTeam);
+            }
+        }
+    }
+//
+    private void syncMembers(Team team, List<TeamMemberImportDto> incomingMembers) {
+        // A. Remove members missing from payload
+        List<String> incomingMemberIds = incomingMembers.stream()
+                .map(TeamMemberImportDto::getEmail)
+                .filter(Objects::nonNull)
+                .toList();
+
+        team.getUsers().removeIf(existingMember -> !incomingMemberIds.contains(existingMember.getUser().getEmail()));
+
+        // B. Update existing and Add new
+        for (TeamMemberImportDto dto : incomingMembers) {
+            if (dto.getId() != null) {
+                // Update Existing
+                TeamMember existingMember = team.getUsers().stream()
+                        .filter(m -> m.getId().getUserId() == dto.getId())
+                        .findFirst().orElseThrow();
+
+                Users memberUser = userRepository.findByEmail(dto.getEmail())
+                        .orElseThrow(() -> new IllegalArgumentException("User not found with email: " + dto.getEmail()));
+
+                existingMember.setUser(memberUser);
+                existingMember.setRoleInTeam(dto.getRole());
+            } else {
+                // Add New
+                TeamMember newMember = new TeamMember();
+                System.out.println(dto.getEmail());
+                Users memberUser = userRepository.findByEmail(dto.getEmail())
+                        .orElseThrow(() -> new IllegalArgumentException("User not found with email: " + dto.getEmail()));
+
+                newMember.setUser(memberUser);
+                newMember.setRoleInTeam(dto.getRole());
+                newMember.setTeam(team); // Set parent relationship
+
+                team.getUsers().add(newMember);
+            }
+        }
+    }
+
+
+    public Project updateTheme (Integer projectId, String theme) {
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new RuntimeException("Project not found"));
+
+        project.setTheme(theme);
+
+        return projectRepository.save(project);
+    }
 }

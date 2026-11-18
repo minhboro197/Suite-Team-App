@@ -16,11 +16,11 @@ public class CommentService {
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
 
-    public Comment addComment(Integer taskId, Integer userId, String content){
+    public Comment addComment(Integer taskId, String email, String content){
         Task task = taskRepository.findById(taskId)
                 .orElseThrow(() -> new RuntimeException("Task not found"));
 
-        Users user = userRepository.findById(userId)
+        Users user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         Comment comment = Comment.builder()

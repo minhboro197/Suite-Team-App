@@ -2,10 +2,14 @@ package com.personalproject.suiteteam.Team;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.personalproject.suiteteam.Task.Task;
 import com.personalproject.suiteteam.User.Users;
 import jakarta.persistence.*;
 
+import javax.annotation.Nullable;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "team_member")

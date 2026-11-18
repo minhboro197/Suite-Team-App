@@ -7,6 +7,8 @@ import java.util.List;
 
 @Data
 public class ProjectDto {
+    private Integer id;
+    private Integer theme;
     @NotBlank(message = "Project name cannot be empty")
     private String name;
     @NotBlank(message = "Description cannnot be empty")

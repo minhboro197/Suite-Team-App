@@ -55,10 +55,18 @@ public class TeamService {
 
     public List<TeamListDto> getAllTeam(Integer projectId,String email){
         Users user =  userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
-        return mapper.mapToTeamListDto(teamMemberRepository.findByUserId(user.getId()));
+        return mapper.mapToTeamListDto(teamMemberRepository.findByUserId(user.getId()),projectId);
     }
 
     public Team getTeamById(Integer teamId){
         return teamRepository.findById(teamId).orElseThrow(() -> new RuntimeException("Team not found"));
+    }
+
+    public Team updateTheme(Integer teamId, String theme) {
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() -> new RuntimeException("Team not found"));
+
+        team.setTheme(theme);
+        return teamRepository.save(team);
     }
 }

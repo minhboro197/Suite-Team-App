@@ -22,15 +22,20 @@ public class WebSocketEventListener {
 
     @EventListener // listen to any event with this tag
     public void handleWebSocketDisconnectListener(SessionDisconnectEvent event){
-        StompHeaderAccessor headerAccessor = StompHeaderAccessor.wrap(event.getMessage());
-        String username = headerAccessor.getSessionAttributes().get("username").toString();
-        if (username != null){
-           log.info("User disconnected: {}", username);
-           var chatMessage = ChatMessage.builder()
-                   .type(MessageType.LEAVE)
-                   .sender(username)
-                   .build();
-            messageTemplate.convertAndSend("/topic/public", chatMessage);
+        try {
+            //System.out.println(event.toString());
+            StompHeaderAccessor headerAccessor = StompHeaderAccessor.wrap(event.getMessage());
+            String username = String.valueOf(headerAccessor.getSessionAttributes().get("username"));
+            if (username != null){
+               log.info("User disconnected: {}", username);
+               var chatMessage = ChatMessage.builder()
+                       .type(MessageType.LEAVE)
+                       .sender(username)
+                       .build();
+                messageTemplate.convertAndSend("/topic/public", chatMessage);
+        }
+        } catch (Exception e) {
+            log.error("Failed to process disconnect for session: " + event.getSessionId(), e);
         }
     }
     @EventListener
