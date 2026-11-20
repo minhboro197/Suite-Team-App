@@ -59,7 +59,7 @@ public class UserController {
 
     @PostMapping("/signin")
     public String authenticateAndGetToken(@RequestBody SignInRequest signInRequest){
-        System.out.println(signInRequest.getEmail());
+        //System.out.println(signInRequest.getEmail());
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(signInRequest.getEmail(),signInRequest.getPassword()));
         if(authentication.isAuthenticated()){

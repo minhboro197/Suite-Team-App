@@ -74,7 +74,7 @@ public class ProjectService {
 
     // Get all projects by member user
     public List<Project> getProjectsByMemberUser(String email){
-        System.out.println(email);
+        //System.out.println(email);
         Users user = userRepository.findByEmail(email).orElseThrow(()-> new RuntimeException("User Not Found"));
         //teamMemberRepository.findByUserId(user.getId());
         return projectRepository.findProjectsForUser(user.getId());
@@ -105,7 +105,7 @@ public class ProjectService {
                 if (teamReq.getMembers() != null) {
                     for (TeamMemberImportDto memberReq : teamReq.getMembers()) {
                         // Lookup the user by email
-                        System.out.println(memberReq.getEmail());
+                        //System.out.println(memberReq.getEmail());
                         Users memberUser = userRepository.findByEmail(memberReq.getEmail())
                                 .orElseThrow(() -> new IllegalArgumentException("User not found with email: " + memberReq.getEmail()));
 
@@ -162,10 +162,10 @@ public class ProjectService {
         // Add new teams (that are in the payload but not in the project)
         for (TeamDto incomingTeam : incomingTeams) {
             if (incomingTeam.getId() == null) {
-                System.out.println("add new team");
+                //System.out.println("add new team");
                 Team newTeam = new Team();
                 newTeam.setName(incomingTeam.getName());
-                System.out.println(incomingTeam.getMembers());
+                //System.out.println(incomingTeam.getMembers());
                 syncMembers(newTeam, incomingTeam.getMembers());
                 newTeam.setProject(project);
                 project.getTeams().add(newTeam);
@@ -206,7 +206,7 @@ public class ProjectService {
             } else {
                 // Add New
                 TeamMember newMember = new TeamMember();
-                System.out.println(dto.getEmail());
+                //System.out.println(dto.getEmail());
                 Users memberUser = userRepository.findByEmail(dto.getEmail())
                         .orElseThrow(() -> new IllegalArgumentException("User not found with email: " + dto.getEmail()));
 

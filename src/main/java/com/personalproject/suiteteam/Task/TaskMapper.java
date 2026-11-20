@@ -20,7 +20,7 @@ public class TaskMapper {
                 .map(task -> {
                     Integer userId = task.getAssignedTo().getId().getUserId();
                     Integer teamId = task.getAssignedTo().getId().getTeamId();
-                    System.out.println(teamId);
+                    //System.out.println(teamId);
                     Users user = userService.getUserById(userId);
                     Team team = teamService.getTeamById(teamId);
 

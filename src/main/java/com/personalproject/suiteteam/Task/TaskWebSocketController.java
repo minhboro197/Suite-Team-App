@@ -18,7 +18,7 @@ public class TaskWebSocketController {
     public void taskStatusUpdate(@Payload TaskStatusChangeDto dto){
         String destination = "/topic/" + dto.getProject_id() + "/task";
         try {
-            System.out.println(dto.getProject_id());
+            //System.out.println(dto.getProject_id());
             taskService.statusUpdate(dto);
             messageTemplate.convertAndSend(destination,
                     Map.of("taskId", dto.getTask_id(),
