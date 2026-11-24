@@ -32,4 +32,22 @@ public class TaskWebSocketController {
                             "message", e.getMessage()));
         }
     }
+
+    @MessageMapping("/task.NewComment")
+    public void newCommentPublish(@Payload TaskStatusChangeDto dto){
+        System.out.println("asdfasdfsa");
+        String destination = "/topic/" + dto.getProject_id() + "/task";
+        try {
+            messageTemplate.convertAndSend(destination,
+                    Map.of("taskId", dto.getTask_id(),
+                            "status", "comment",
+                            "message", "New Comment"));
+        } catch (Exception e) {
+            System.err.println("Error updating task status: " + e.getMessage());
+            messageTemplate.convertAndSend(destination,
+                    Map.of("taskId", dto.getTask_id(),
+                            "status", "failed",
+                            "message", e.getMessage()));
+        }
+    }
 }

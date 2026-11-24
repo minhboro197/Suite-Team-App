@@ -20,6 +20,7 @@ public class MessageConsumer {
 
     @KafkaListener(topics = "message-queue", groupId = "broadcast-group")
     public void broadCastHandler(ChatMessage chatMessage) {
+        //System.out.println("helo");
         String destination = "/topic/team/" + chatMessage.getTeamId();
         messagingTemplate.convertAndSend(destination,chatMessage);
     }

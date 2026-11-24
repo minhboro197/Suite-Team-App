@@ -8,14 +8,17 @@ import com.google.genai.types.GenerateContentConfig;
 import com.google.genai.types.GenerateContentResponse;
 import com.google.genai.types.Part;
 import com.personalproject.suiteteam.ChatMessage.ChatMessage;
+import jakarta.validation.constraints.NotEmpty;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessageSendingOperations;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -33,19 +36,34 @@ public class TaskController {
     private final TaskService taskService;
     private final SimpMessageSendingOperations messageTemplate;
 
-    @GetMapping("/project/{projectId}")
-    public ResponseEntity<List<TaskResponseDto>> getTasksByProject(@PathVariable Integer projectId) {
-        return ResponseEntity.ok(taskService.getAllTaskByProject(projectId));
-    }
+//    @GetMapping("/project/{projectId}")
+//    public ResponseEntity<List<TaskResponseDto>> getTasksByProject(@PathVariable Integer projectId) {
+//        return ResponseEntity.ok(taskService.getAllTaskByProject(projectId));
+//    }
     @GetMapping("project/{projectId}/team/{teamId}")
-    public ResponseEntity<List<TaskResponseDto>> getTasksByProjectAndTeam(@PathVariable Integer projectId, @PathVariable Integer teamId){
-        return ResponseEntity.ok(taskService.getAllTaskByProjectAndTeamId(projectId, teamId));
+    public ResponseEntity<List<TaskResponseDto>> getTasksByProjectAndTeam(@PathVariable Integer projectId,
+                                                                          @PathVariable Integer teamId,
+                                                                          Principal currentUser){
+        return ResponseEntity.ok(taskService.getAllTaskByProjectAndTeamId(projectId, teamId, currentUser.getName()));
     }
 
 
     @PostMapping
     public ResponseEntity<Task> createTask(@RequestBody TaskRequestDto task) {
         return ResponseEntity.ok(taskService.createTask(task));
+    }
+
+    @PostMapping("/bulk")
+    public ResponseEntity<List<Task>> bulkCreateTasks(
+            @RequestBody @NotEmpty(message = "Task list cannot be empty") List<TaskRequestDto> requests
+    ) {
+        System.out.println("yo");
+        try{
+            List<Task> createdTasks = taskService.bulkCreateTasks(requests);
+            return ResponseEntity.status(HttpStatus.CREATED).body(createdTasks);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @PutMapping
@@ -61,9 +79,9 @@ public class TaskController {
 
     @PostMapping("/prompt")
     public ResponseEntity<List<TaskGenResponse>> promptTest(@RequestBody TaskGenRequestDto taskGenRequestDto){
-
+        System.out.println("yo");
+        try{
         Client client = Client.builder().apiKey(apiKey).build();
-
 
         GenerateContentConfig config =
                 GenerateContentConfig.builder()
@@ -75,7 +93,7 @@ public class TaskController {
 
         GenerateContentResponse response =
                 client.models.generateContent(
-                        "gemini-2.0-flash",
+                        "gemini-4-hydrogen",
                         taskGenRequestDto.getPrompt(),
                         config);
 
@@ -84,11 +102,11 @@ public class TaskController {
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));;
 
         ObjectMapper mapper = new ObjectMapper();
-        try{
+
             List<TaskGenResponse> taskGenResponseList = mapper.readValue(response.text(), new TypeReference<List<TaskGenResponse>>(){});
 
             taskGenResponseList.forEach(t -> t.setAssignedTo(emailLookUp.get(t.getAssignedTo().toLowerCase())));
-            taskGenResponseList.forEach(t -> System.out.println(t.toString()));
+            //taskGenResponseList.forEach(t -> System.out.println(t.toString()));
             return ResponseEntity.ok(taskGenResponseList);
         }catch (Exception e){
             e.printStackTrace();

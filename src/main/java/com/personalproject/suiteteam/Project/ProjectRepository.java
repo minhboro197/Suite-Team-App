@@ -5,7 +5,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 @Repository
 public interface ProjectRepository extends JpaRepository<Project, Integer> {
@@ -19,4 +21,5 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     List<Project> findProjectsForUser(@Param("userId") Integer userId);
 
 
+    List<Project> findByIdIn(Set<Integer> projectIds);
 }

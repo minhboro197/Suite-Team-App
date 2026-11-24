@@ -23,7 +23,7 @@ public interface CommentRepository extends JpaRepository<Comment,Integer> {
     FROM comment c
     JOIN unnest(CAST(:taskIds AS int[]), CAST(:lastReadAts AS timestamp[])) AS t(task_id, last_read_at)
         ON c.task_id = t.task_id
-    WHERE c.id <> :userId
+    WHERE c.user_id <> :userId
       AND c.create_at > t.last_read_at
     GROUP BY c.task_id
 """, nativeQuery = true)

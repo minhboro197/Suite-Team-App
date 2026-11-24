@@ -8,8 +8,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static org.hibernate.internal.util.collections.ArrayHelper.forEach;
 
@@ -36,39 +38,50 @@ public class CommentLastReadService {
     @Transactional
     public Map<Integer, Long> getUnreadCountsForTasks(String email, List<Integer> taskIds) {
         if (taskIds == null || taskIds.isEmpty()) {
-            return Collections.emptyMap();
+            return Map.of();
         }
 
-        Users user = userRepository.findByEmail(email).orElseThrow(()-> new EntityNotFoundException("No user found"));
+        Users user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new EntityNotFoundException("No user found for email: " + email));
 
         List<Integer> distinctTaskIds = taskIds.stream().distinct().toList();
-        List<CommentLastRead> lastReads = new ArrayList<>(distinctTaskIds.size());
 
-        for (Integer taskId : distinctTaskIds) {
-            CommentLastRead lastRead = commentLastReadRepository.findByUserIdAndTaskId(user.getId(), taskId)
-                    .orElseGet(() -> commentLastReadRepository.save(
-                            CommentLastRead.builder()
-                                    .user(user)
-                                    .task(taskRepository.getReferenceById(taskId))
-                                    .lastReadAt(LocalDateTime.now())
-                                    .build()
-                    ));
-            lastReads.add(lastRead);
+        // 1 query: all existing last-read rows
+        Map<Integer, LocalDateTime> lastReadByTask = commentLastReadRepository
+                .findByUserIdAndTaskIdIn(user.getId(), distinctTaskIds).stream()
+                .collect(Collectors.toMap(lr -> lr.getTask().getId(), CommentLastRead::getLastReadAt));
+
+        // 1 batched insert: only the missing ones (proxies, no SELECT)
+        LocalDateTime now = LocalDateTime.now();
+        List<CommentLastRead> missing = distinctTaskIds.stream()
+                .filter(id -> !lastReadByTask.containsKey(id))
+                .map(id -> CommentLastRead.builder()
+                        .user(user)
+                        .task(taskRepository.getReferenceById(id))
+                        .lastReadAt(now)
+                        .build())
+                .toList();
+        if (!missing.isEmpty()) {
+            commentLastReadRepository.saveAll(missing);
         }
 
-        Integer[] taskIdArray = distinctTaskIds.toArray(Integer[]::new);
-        java.sql.Timestamp[] lastReadAtArray = lastReads.stream()
-                .map(lr -> java.sql.Timestamp.valueOf(lr.getLastReadAt()))
-                .toArray(java.sql.Timestamp[]::new);
+        // Newly created rows have lastReadAt = now, so their unread count is 0.
+        // Only count for tasks that already had a row.
+        Map<Integer, Long> result = new HashMap<>();
+        distinctTaskIds.forEach(id -> result.put(id, 0L));
 
-        Map<Integer, Long> unreadCounts = new HashMap<>();
-        commentRepository.countUnreadWithTimestamps(taskIdArray, lastReadAtArray, user.getId())
-        .forEach(row -> unreadCounts.put(row.getTaskId(), row.getUnreadCount()));
-        //System.out.println(check);
-        for (Integer taskId : distinctTaskIds) {
-            unreadCounts.putIfAbsent(taskId, 0L);
+        if (!lastReadByTask.isEmpty()) {
+            // Build both arrays from the same entries so they stay index-aligned
+            List<Map.Entry<Integer, LocalDateTime>> entries = List.copyOf(lastReadByTask.entrySet());
+            Integer[] ids = entries.stream().map(Map.Entry::getKey).toArray(Integer[]::new);
+            Timestamp[] times = entries.stream()
+                    .map(e -> Timestamp.valueOf(e.getValue()))
+                    .toArray(Timestamp[]::new);
+
+            commentRepository.countUnreadWithTimestamps(ids, times, user.getId())
+                    .forEach(row -> result.put(row.getTaskId(), row.getUnreadCount()));
         }
 
-        return unreadCounts;
+        return result;
     }
 }

@@ -26,6 +26,7 @@ public class TaskResponseDto {
     private String description;
     private Task.TaskStatus taskStatus;
     private Task.TaskPriority taskPriority;
+    private Long unreadCount;
 
     private LocalDate startTime;
     private LocalDate endTime;
