@@ -1,8 +1,20 @@
 package com.personalproject.suiteteam.ChatMessage;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.genai.Client;
+import com.google.genai.types.Content;
+import com.google.genai.types.GenerateContentConfig;
+import com.google.genai.types.GenerateContentResponse;
+import com.google.genai.types.Part;
+import com.personalproject.suiteteam.RateLimit.RateLimited;
+import com.personalproject.suiteteam.Task.TaskGenRequestDto;
+import com.personalproject.suiteteam.Task.TaskGenResponse;
 import com.personalproject.suiteteam.Team.TeamListDto;
 import com.personalproject.suiteteam.Team.TeamService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -10,11 +22,18 @@ import java.security.Principal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/chat")
 @RequiredArgsConstructor
 public class ChatMessageRestController {
+    @Value("${app.api-key2}")
+    private String apiKey;
+
+    @Value("${app.prompt-config2}")
+    private String promptConfig;
+
     private final ChatMessageService chatMessageService;
     private final TeamService teamService;
 
@@ -38,34 +57,45 @@ public class ChatMessageRestController {
     public ResponseEntity<List<FileDetails>> getAllFromBucket(@RequestBody FileRequestDto fileRequestDto){
         return ResponseEntity.ok(chatMessageService.getPresignedUrlToListObject(fileRequestDto));
     }
+    @GetMapping("/test-rate")
+    @RateLimited(capacity = 1, seconds = 60)
+    public ResponseEntity<?> testRateLimit (){
+        System.out.println("ok");
+        return ResponseEntity.ok().build();
+    }
 
-//    // 1. Called once when the page loads (even when chat is minimized)
-//    @GetMapping("/unread")
-//    public Map<String, Long> getUnreadCounts(Integer projectId, Principal user) {
-//        List<TeamListDto> teamList = teamService.getAllTeam(projectId, user.getName());
-//
-//        Map<String, Long> unreadCounts = new HashMap<>();
-//        for (TeamListDto tean : teamList) {
-//            long count = messageRepo.countUnreadMessages(
-//                    member.getChatId(),
-//                    username,
-//                    member.getLastReadAt()
-//            );
-//            if (count > 0) {
-//                unreadCounts.put(member.getChatId(), count);
-//            }
-//        }
-//        return unreadCounts; // e.g., { "room1": 3, "room2": 1 }
-//    }
-//
-//    // 2. Called when the user clicks to open or view a chat
-//    @PostMapping("/{chatId}/read")
-//    public ResponseEntity<Void> markAsRead(
-//            @PathVariable String chatId,
-//            Principal user) {
-//        participantRepo.updateLastReadAt(chatId, user.getUsername(), Instant.now());
-//        return ResponseEntity.ok().build();
-//    }
-//}
+    @PostMapping("/sumchat")
+    public ResponseEntity<?> promptTest(@RequestBody List<ChatMessage> chatMessages){
+        try{
+            Client client = Client.builder().apiKey(apiKey).build();
+
+            GenerateContentConfig config =
+                    GenerateContentConfig.builder()
+                            .responseMimeType("application/json")
+                            .systemInstruction(
+                                    Content.fromParts(Part.fromText(promptConfig)))
+
+                            .build();
+            // Stateless by default
+            GenerateContentResponse response =
+                    client.models.generateContent(
+                            "gemini-3.5-flash-lite",
+                            chatMessages.toString(),
+                            config);
+
+
+            ObjectMapper mapper = new ObjectMapper();
+
+            String rawText = response.text();
+
+            String summary = mapper.readTree(rawText)
+                    .path("summary")
+                    .asText();
+            //System.out.println(summary);
+            return ResponseEntity.ok(summary);
+        }catch (Exception e){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getCause().getMessage());
+        }
+    }
 
 }

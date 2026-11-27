@@ -148,6 +148,10 @@ public class TaskService {
                         ? req.getTaskPriority() : Task.TaskPriority.MEDIUM);
                 task.setStartTime(req.getStartTime());
                 task.setEndTime(req.getEndTime());
+                // Default if null
+                task.setStartTime(req.getStartTime() == null ? LocalDate.now() : req.getStartTime());
+                task.setEndTime(req.getEndTime() == null ? task.getStartTime().plusDays(7) : req.getEndTime());
+
                 return task;
             }).toList();
             return taskRepository.saveAll(tasksToSave);

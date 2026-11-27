@@ -2,6 +2,7 @@ package com.personalproject.suiteteam.Task;
 
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.personalproject.suiteteam.Comment.Comment;
 import com.personalproject.suiteteam.Project.Project;
 import com.personalproject.suiteteam.Team.TeamMember;
 import com.personalproject.suiteteam.User.Users;
@@ -15,6 +16,8 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 
 @Entity
@@ -64,6 +67,9 @@ public class Task {
     private LocalDate startTime;
 
     private LocalDate endTime;
+
+//    @OneToMany(mappedBy = "task", cascade = CascadeType.REMOVE, orphanRemoval = true)
+//    private List<Comment> comments = new ArrayList<>();
 
     @CreationTimestamp
     @Column(name = "create_at",nullable = false,updatable = false)

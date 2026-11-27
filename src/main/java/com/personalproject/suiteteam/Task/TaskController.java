@@ -54,15 +54,14 @@ public class TaskController {
     }
 
     @PostMapping("/bulk")
-    public ResponseEntity<List<Task>> bulkCreateTasks(
+    public ResponseEntity<?> bulkCreateTasks(
             @RequestBody @NotEmpty(message = "Task list cannot be empty") List<TaskRequestDto> requests
     ) {
-        System.out.println("yo");
         try{
             List<Task> createdTasks = taskService.bulkCreateTasks(requests);
             return ResponseEntity.status(HttpStatus.CREATED).body(createdTasks);
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getCause().getMessage());
         }
     }
 
@@ -78,8 +77,7 @@ public class TaskController {
     }
 
     @PostMapping("/prompt")
-    public ResponseEntity<List<TaskGenResponse>> promptTest(@RequestBody TaskGenRequestDto taskGenRequestDto){
-        System.out.println("yo");
+    public ResponseEntity<?> promptTest(@RequestBody TaskGenRequestDto taskGenRequestDto){
         try{
         Client client = Client.builder().apiKey(apiKey).build();
 
@@ -93,24 +91,23 @@ public class TaskController {
 
         GenerateContentResponse response =
                 client.models.generateContent(
-                        "gemini-4-hydrogen",
-                        taskGenRequestDto.getPrompt(),
+                        "gemini-3.5-flash-lite",
+                        taskGenRequestDto.toString(),
                         config);
 
         Map<String, String> emailLookUp = taskGenRequestDto.getUserMeta().stream()
                 .flatMap(map -> map.entrySet().stream())
-                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));;
-
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        //System.out.println(response);
         ObjectMapper mapper = new ObjectMapper();
 
             List<TaskGenResponse> taskGenResponseList = mapper.readValue(response.text(), new TypeReference<List<TaskGenResponse>>(){});
 
-            taskGenResponseList.forEach(t -> t.setAssignedTo(emailLookUp.get(t.getAssignedTo().toLowerCase())));
+            //taskGenResponseList.forEach(t -> t.setAssigned_to(emailLookUp.get(t.getAssigned_to())));
             //taskGenResponseList.forEach(t -> System.out.println(t.toString()));
             return ResponseEntity.ok(taskGenResponseList);
         }catch (Exception e){
-            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getCause().getMessage());
         }
-        return ResponseEntity.status(500).build();
     }
 }

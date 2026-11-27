@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 @Table(name = "messages")
 @Getter
 @Setter
+@ToString
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder

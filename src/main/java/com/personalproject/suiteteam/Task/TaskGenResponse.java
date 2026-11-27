@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class TaskGenResponse {
-    private String assignedTo;
+    private String assigned_to;
     private String title;
     private String description;
     private Task.TaskPriority taskPriority;
