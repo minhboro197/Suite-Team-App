@@ -12,6 +12,7 @@ import com.personalproject.suiteteam.Task.TaskGenRequestDto;
 import com.personalproject.suiteteam.Task.TaskGenResponse;
 import com.personalproject.suiteteam.Team.TeamListDto;
 import com.personalproject.suiteteam.Team.TeamService;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -38,9 +39,15 @@ public class ChatMessageRestController {
     private final TeamService teamService;
 
     @GetMapping
-    public ResponseEntity<List<ChatMessage>> getAllMessagesForTeam(@RequestParam Integer teamId){
+    public ResponseEntity<?> getAllMessagesForTeam(@RequestParam Integer teamId){
         //System.out.println("fetching"+ teamId);
-        return ResponseEntity.ok(chatMessageService.getAllMessagesForTeam(teamId));
+        try {
+            List<ChatMessage> messages = chatMessageService.getAllMessagesForTeam(teamId);
+            return ResponseEntity.ok(messages);
+        } catch (EntityNotFoundException ex) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", ex.getMessage()));
+        }
     }
 
     @PostMapping("/presignedUpload")

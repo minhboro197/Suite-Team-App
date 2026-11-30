@@ -2,6 +2,7 @@ package com.personalproject.suiteteam.ChatMessage;
 
 import com.personalproject.suiteteam.Team.Team;
 import com.personalproject.suiteteam.Team.TeamRepository;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -47,17 +48,11 @@ public class ChatMessageService {
     public List<ChatMessage> saveAll(List<ChatMessage> chatMessages){
         return chatMessageRepository.saveAll(chatMessages);
     }
-    public List<ChatMessage> getAllMessagesForTeam(Integer teamId){
-        List<ChatMessage> chatMessages = chatMessageRepository.findAllByTeamIdOrderBySentAt(teamId);
-        String cacheKey = "chat:messages:" + teamId;
-        List<Object> objects = redisTemplate.opsForList().range(cacheKey,0,-1);
-        if (objects != null && !objects.isEmpty()) {
-            List<ChatMessage> messages = objects.stream()
-                    .map(o -> (ChatMessage) o)
-                    .toList();
-            chatMessages.addAll(messages);
+    public List<ChatMessage> getAllMessagesForTeam(Integer teamId) {
+        if (!teamRepository.existsById(teamId)) {
+            throw new EntityNotFoundException("Team not found: " + teamId);
         }
-        return chatMessages;
+        return chatMessageRepository.findAllByTeamIdOrderBySentAt(teamId);
     }
 
     public String generatePresignedUploadUrl(
