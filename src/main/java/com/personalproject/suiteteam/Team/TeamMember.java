@@ -52,6 +52,7 @@ public class TeamMember {
     }
 
     public TeamMember(Team team, Users member, String roleInTeam) {
+        this.roleInTeam = roleInTeam;
         this.team = team;
         this.user = member;
         this.id = new TeamMemberId(team.getId(), member.getId());

@@ -1,13 +1,18 @@
 package com.personalproject.suiteteam.Jwt;
 
 
-import com.personalproject.suiteteam.Utils.KeyUtils;
+
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.converter.RsaKeyConverters;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.util.Date;
@@ -21,13 +26,14 @@ public class JwtService {
     private final PrivateKey privateKey;
     private final PublicKey publicKey;
 
-    public JwtService() {
-        try {
-            this.privateKey = KeyUtils.loadPrivateKey("src/main/resources/keys/private.pem");
-            this.publicKey = KeyUtils.loadPublicKey("src/main/resources/keys/public.pem");
-        } catch (Exception e) {
-            throw new RuntimeException("Could not load keys", e);
-        }
+    public JwtService(@Value("${app.jwt.private-key}") String privatePem,
+                      @Value("${app.jwt.public-key}") String publicPem) {
+        this.privateKey = RsaKeyConverters.pkcs8().convert(stream(privatePem));
+        this.publicKey = RsaKeyConverters.x509().convert(stream(publicPem));
+    }
+
+    private static InputStream stream(String pem) {
+        return new ByteArrayInputStream(pem.getBytes(StandardCharsets.UTF_8));
     }
 
     public String generateToken(String email) {

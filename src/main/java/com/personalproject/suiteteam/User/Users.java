@@ -38,8 +38,7 @@ public class Users {
     @JsonIgnore
     private String password;
 
-    @Column(nullable = false)
-    private String roles;
+    private String roles = "ROLE_USER";
 
     @CreationTimestamp
     @Column(name = "create_at",nullable = true,updatable = false)

@@ -15,6 +15,7 @@ import com.personalproject.suiteteam.User.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -90,7 +91,7 @@ public class ProjectService {
         project.setName(request.getName());
         project.setDescription(request.getDescription());
         project.setCreatedBy(creator);
-
+        project.setTheme(request.getTheme());
         Project savedProject = projectRepository.save(project);
         if (request.getTeams() != null) {
             for (TeamDto teamReq : request.getTeams()) {
@@ -110,6 +111,7 @@ public class ProjectService {
                                 .orElseThrow(() -> new IllegalArgumentException("User not found with email: " + memberReq.getEmail()));
 
                         // Use the constructor you already defined in TeamMember
+                        System.out.println(memberReq.getRole());
                         TeamMember teamMember = new TeamMember(savedTeam, memberUser, memberReq.getRole());
 
                         // Save the TeamMember (Composite key handles mapping)
@@ -122,18 +124,20 @@ public class ProjectService {
     }
 
     @Transactional
-    public void bulkUpdateProject(ProjectDto payload) {
+    public void bulkUpdateProject(ProjectDto payload, String creator) {
         Project project = projectRepository.findById(payload.getId())
                 .orElseThrow(() -> new RuntimeException("Project not found"));
-
+        Users user = project.getCreatedBy();
+        if(!user.getEmail().equals(creator)){
+            throw new AccessDeniedException("You are not project creator");
+        }
         project.setTheme(String.valueOf(payload.getTheme()));
         project.setName(payload.getName());
         project.setDescription(payload.getDescription());
 
-        // 3. Sync Teams
+
         syncTeams(project, payload.getTeams());
 
-        // 4. Save (Hibernate will automatically execute INSERTs, UPDATEs, and DELETEs)
         projectRepository.save(project);
     }
 

@@ -93,9 +93,13 @@ public class UserController {
 //    }
 
     @PostMapping("/signup")
-    public ResponseEntity<Users> signup (@RequestBody Users user){
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
-        return ResponseEntity.ok(userService.createUser(user));
+    public ResponseEntity<Users> signup (@RequestBody SignUpRequest user){
+        System.out.println(user.getEmail());
+        Users newUser = new Users();
+        newUser.setName(user.getName());
+        newUser.setEmail(user.getEmail());
+        newUser.setPassword(passwordEncoder.encode(user.getPassword()));
+        return ResponseEntity.ok(userService.createUser(newUser));
     }
 
     @GetMapping("/me")

@@ -34,3 +34,8 @@ build/
 
 # .gitignore
 application.yaml
+application-prod.yaml
+application-cloud.yaml
+Dockerfile
+.dockerignore
+docker-compose-kafka.yml

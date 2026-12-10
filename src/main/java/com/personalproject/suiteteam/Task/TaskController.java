@@ -8,6 +8,7 @@ import com.google.genai.types.GenerateContentConfig;
 import com.google.genai.types.GenerateContentResponse;
 import com.google.genai.types.Part;
 import com.personalproject.suiteteam.ChatMessage.ChatMessage;
+import com.personalproject.suiteteam.RateLimit.RateLimited;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -76,6 +77,7 @@ public class TaskController {
          return ResponseEntity.noContent().build();
     }
 
+    @RateLimited(capacity = 1, seconds = 18000)
     @PostMapping("/prompt")
     public ResponseEntity<?> promptTest(@RequestBody TaskGenRequestDto taskGenRequestDto){
         try{

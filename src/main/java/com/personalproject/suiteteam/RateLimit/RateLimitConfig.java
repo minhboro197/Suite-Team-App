@@ -25,6 +25,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
@@ -51,7 +52,7 @@ public class RateLimitConfig implements WebMvcConfigurer, HandlerInterceptor {
     }
 
     @Override
-    public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) {
+    public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) throws IOException {
         if (!(handler instanceof HandlerMethod hm)) return true;
         RateLimited rl = hm.getMethodAnnotation(RateLimited.class);
         if (rl == null) return true;
@@ -79,6 +80,8 @@ public class RateLimitConfig implements WebMvcConfigurer, HandlerInterceptor {
         res.setStatus(429);
         res.setHeader("Retry-After",
                 String.valueOf(Math.max(1, TimeUnit.NANOSECONDS.toSeconds(probe.getNanosToWaitForRefill()))));
+        res.setContentType("application/json");
+        res.getWriter().write("{\"message\":\"Too many requests. Please try again later.\"}");
         return false;
     }
 }

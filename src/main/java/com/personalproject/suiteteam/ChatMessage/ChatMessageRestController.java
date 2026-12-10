@@ -35,6 +35,9 @@ public class ChatMessageRestController {
     @Value("${app.prompt-config2}")
     private String promptConfig;
 
+    @Value("${app.bucket-name}")
+    private String bucketName;
+
     private final ChatMessageService chatMessageService;
     private final TeamService teamService;
 
@@ -51,12 +54,14 @@ public class ChatMessageRestController {
     }
 
     @PostMapping("/presignedUpload")
+    @RateLimited(capacity = 6, seconds = 9000)
     public ResponseEntity<String> getPresignedUploadUrl(@RequestBody PresignedUploadRequestDto presignedUploadRequestDto){
-        return ResponseEntity.ok(chatMessageService.generatePresignedUploadUrl("suiteteam", presignedUploadRequestDto.getFileName(), 30));
+        return ResponseEntity.ok(chatMessageService.generatePresignedUploadUrl(bucketName, presignedUploadRequestDto.getFileName(), 30));
     }
     @PostMapping("/getpresignedobject")
+    @RateLimited(capacity = 5, seconds = 60)
     public ResponseEntity<String> getPresignedObject(@RequestBody GetPresignedObject getPresignedObject){
-        return ResponseEntity.ok(chatMessageService.presignedGetObject("suiteteam", getPresignedObject.getFileName(),30));
+        return ResponseEntity.ok(chatMessageService.presignedGetObject(bucketName, getPresignedObject.getFileName(),30));
 
     }
 
@@ -64,14 +69,15 @@ public class ChatMessageRestController {
     public ResponseEntity<List<FileDetails>> getAllFromBucket(@RequestBody FileRequestDto fileRequestDto){
         return ResponseEntity.ok(chatMessageService.getPresignedUrlToListObject(fileRequestDto));
     }
-    @GetMapping("/test-rate")
-    @RateLimited(capacity = 1, seconds = 60)
-    public ResponseEntity<?> testRateLimit (){
-        System.out.println("ok");
-        return ResponseEntity.ok().build();
-    }
+//    @GetMapping("/test-rate")
+//    @RateLimited(capacity = 2, seconds = 60)
+//    public ResponseEntity<?> testRateLimit (){
+//        System.out.println("ok");
+//        return ResponseEntity.ok().build();
+//    }
 
     @PostMapping("/sumchat")
+    @RateLimited(capacity = 6, seconds = 18000)
     public ResponseEntity<?> promptTest(@RequestBody List<ChatMessage> chatMessages){
         try{
             Client client = Client.builder().apiKey(apiKey).build();

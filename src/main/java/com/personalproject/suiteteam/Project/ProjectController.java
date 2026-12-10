@@ -4,6 +4,7 @@ import com.personalproject.suiteteam.Project.dto.ProjectDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
@@ -48,15 +49,18 @@ public class ProjectController {
 
     // Bulk update project
     @PutMapping("/bulk-update")
-    public ResponseEntity<?> updateProject(@RequestBody ProjectDto request){
+    public ResponseEntity<?> updateProject(@RequestBody ProjectDto request, Principal user){
         try {
             //System.out.println(request.toString());
-            projectService.bulkUpdateProject(request);
+            projectService.bulkUpdateProject(request, user.getName());
             return ResponseEntity.ok().build();
         } catch (IllegalArgumentException e) {
             // Catches our specific user/email not found errors
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        } catch (Exception e) {
+        } catch (AccessDeniedException e){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        }
+        catch (Exception e) {
             // General catch-all for other unexpected errors
             //System.out.println(e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("An error occurred during import.");
